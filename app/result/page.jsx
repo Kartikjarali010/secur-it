@@ -1,0 +1,396 @@
+"use client"
+
+import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Toaster as SonnerToaster } from "sonner";
+import { CheckCircle, XCircle, AlertTriangle, ArrowLeft, BarChart2, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  GoogleGenerativeAI,
+  HarmCategory,
+  HarmBlockThreshold,
+} from "@google/generative-ai";
+import { questions } from "../test/questions";
+
+export default function ResultPage() {
+  const router = useRouter();
+  const [answers, setAnswers] = useState({});
+  const [riskLevel, setRiskLevel] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingAI, setLoadingAI] = useState(false);
+  const [geminiResults, setGeminiResults] = useState({});
+  const resultsRef = useRef(null);
+
+  useEffect(() => {
+    // Get answers and risk level from sessionStorage
+    const storedAnswers = sessionStorage.getItem("testAnswers");
+    const storedRiskLevel = sessionStorage.getItem("testRiskLevel");
+
+    if (storedAnswers && storedRiskLevel) {
+      setAnswers(JSON.parse(storedAnswers));
+      setRiskLevel(parseInt(storedRiskLevel));
+    }
+
+    setLoading(false);
+  }, []);
+
+  const handleReturnHome = () => {
+    router.push("/");
+  };
+
+  const handleDownloadResults = () => {
+    // Use browser's print functionality which can save as PDF
+    window.print();
+  };
+
+  // Helper function to determine badge color based on analysis result
+  const getBadgeColor = (result) => {
+    if (!result) return "bg-gray-500";
+    
+    const lowerResult = result.toLowerCase();
+    if (lowerResult.includes("ai") || lowerResult.includes("artificial")) {
+      return "bg-red-500 text-white";
+    } else if (lowerResult.includes("human")) {
+      return "bg-green-500 text-white";
+    } else if (lowerResult.includes("website") || lowerResult.includes("plagiar")) {
+      return "bg-yellow-500 text-black";
+    } else {
+      return "bg-blue-500 text-white";
+    }
+  };
+
+  // Gemini API integration with system instructions and new generation config
+  const analyzeSubmission = async () => {
+    setLoadingAI(true);
+    const MODEL_NAME = "gemini-2.0-flash";
+    const SYSTEM_INSTRUCTION = `Analyze input text for AI detection using the following weighted parameters: (if u get any one word type of question then mark as 'OWA' and return OWA)
+
+1. Statistical pattern analysis (25%):
+   - Calculate perplexity (measure of text predictability)
+   - Measure burstiness (variance in sentence complexity)
+   - Analyze token distribution patterns compared to human baseline corpuses
+
+2. Linguistic feature extraction (25%):
+   - Identify repetitive phrase structures
+   - Detect unnaturally consistent vocabulary complexity
+   - Evaluate use of idioms, colloquialisms, and regional expressions
+   - Analyze paragraph transition naturalness
+
+3. Semantic coherence assessment (15%):
+   - Evaluate topic drift patterns
+   - Measure semantic variance across paragraphs
+   - Analyze information density variation
+
+4. Stylometric analysis (15%):
+   - Compare contractions and informal language usage to human baselines
+   - Assess punctuation pattern diversity
+   - Evaluate sentence length distribution entropy
+
+5. Search the answer in websites (20%):
+      - Conduct Google search based on the question or key sentences.
+      - Detect direct plagiarism (whether content is copied verbatim).
+      - Determine content originality (check if the text exists online and assess its modifications).
+
+Calculate final human probability as inverse of weighted AI probability score.
+just Evaluate results as: "AI :  X% Human: Y%.  :  Website : Z%" where X + Y + Z = 100%. (Do not display this)
+And return only the highest probability among them! Only one along with percentage !.
+;`;
+
+    const generationConfig = {
+      temperature: 1,
+      topP: 0.95,
+      topK: 40,
+      maxOutputTokens: 8192,
+      responseMimeType: "text/plain",
+    };
+
+    const API_KEY = "AIzaSyB2bajvhgquk29d8MLTGvk3dEErMj5zqMc";
+    const genAI = new GoogleGenerativeAI(API_KEY);
+    const model = genAI.getGenerativeModel({
+      model: MODEL_NAME,
+      systemInstruction: SYSTEM_INSTRUCTION,
+    });
+
+    const newGeminiResults = {};
+
+    // Filter out MCQ questions and only analyze text-based questions
+    const nonMcqQuestions = questions.filter(q => !q.type || q.type !== 'mcq');
+
+    // Iterate through non-MCQ questions and run Gemini analysis
+    for (const q of nonMcqQuestions) {
+      const prompt = `Please evaluate the following response for AI detection:
+Question: ${q.text}
+Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
+      
+      const chatSession = model.startChat({
+        generationConfig,
+        history: [
+          {
+            role: "user",
+            parts: [{ text: prompt }],
+          },
+        ],
+      });
+      
+      try {
+        const result = await chatSession.sendMessage(prompt);
+        newGeminiResults[q.id] = result.response.text();
+      } catch (error) {
+        console.error(`Error analyzing question ${q.id}:`, error);
+        newGeminiResults[q.id] = "Error analyzing this response.";
+      }
+    }
+    setGeminiResults(newGeminiResults);
+    setLoadingAI(false);
+  };
+
+  // Calculate a dummy score for demonstration purposes
+  const answerCount = Object.keys(answers).length;
+  const scorePercentage = Math.round((answerCount / questions.length) * 100);
+  const isRejected = riskLevel >= 70;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading your results...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-3xl" ref={resultsRef}>
+        <Card className="shadow-lg border-0 overflow-hidden">
+          <CardHeader className={`${isRejected ? "bg-red-50 border-b-red-200" : "bg-green-50 border-b-green-200"} border-b p-6`}>
+            <div className="flex items-center justify-between mb-2">
+              <CardTitle className="text-2xl font-bold">Assessment Results</CardTitle>
+              {isRejected ? (
+                <div className="bg-red-100 p-2 rounded-full">
+                  <AlertTriangle className="text-red-500" size={28} />
+                </div>
+              ) : (
+                <div className="bg-green-100 p-2 rounded-full">
+                  <CheckCircle className="text-green-500" size={28} />
+                </div>
+              )}
+            </div>
+            <CardDescription className="text-base">
+              {isRejected 
+                ? "Your submission has been flagged for review" 
+                : "Your submission has been successfully processed"}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="p-6 space-y-8">
+            {/* Status Card */}
+            {isRejected ? (
+              <div className="bg-red-50 p-5 rounded-xl border border-red-200 text-red-800 flex items-start">
+                <XCircle className="mr-4 flex-shrink-0 mt-1" size={24} />
+                <div>
+                  <h3 className="font-bold text-lg mb-2">Submission Rejected</h3>
+                  <p className="text-red-700">
+                    Your test submission has been flagged for suspicious activity. The system detected
+                    unusual behavior that may indicate prohibited actions during the assessment.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-green-50 p-5 rounded-xl border border-green-200 text-green-800 flex items-start">
+                <CheckCircle className="mr-4 flex-shrink-0 mt-1" size={24} />
+                <div>
+                  <h3 className="font-bold text-lg mb-2">Submission Accepted</h3>
+                  <p className="text-green-700">
+                    Your test has been successfully submitted and processed. Below are your results.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Metrics Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Risk Level Card */}
+              <div className="bg-white p-5 rounded-xl border shadow-sm">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-gray-700">Risk Level</h3>
+                  <span className={`font-bold text-lg ${isRejected ? "text-red-600" : "text-gray-600"}`}>
+                    {riskLevel}%
+                  </span>
+                </div>
+                <div className="mb-2">
+                  <Progress 
+                    value={riskLevel} 
+                    className={`h-2.5 ${isRejected ? "bg-red-100" : "bg-gray-100"}`} 
+                    indicatorClassName={isRejected ? "bg-red-500" : "bg-blue-500"} 
+                  />
+                </div>
+                <p className="text-sm text-gray-500 mt-2">
+                  {isRejected
+                    ? "High risk levels may indicate tab switching, copy/paste attempts, or unusual input patterns."
+                    : "Low risk levels indicate normal test-taking behavior."}
+                </p>
+              </div>
+
+              {/* Score Card (if not rejected) */}
+              {!isRejected ? (
+                <div className="bg-white p-5 rounded-xl border shadow-sm">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-gray-700">Completion Score</h3>
+                    <span className="font-bold text-lg text-blue-600">{scorePercentage}%</span>
+                  </div>
+                  <div className="mb-2">
+                    <Progress value={scorePercentage} className="h-2.5 bg-blue-100" indicatorClassName="bg-blue-500" />
+                  </div>
+                  <p className="text-sm text-gray-500 mt-2">
+                    You answered {answerCount} out of {questions.length} questions.
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-white p-5 rounded-xl border shadow-sm">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-gray-700">Completion</h3>
+                    <span className="font-medium text-gray-600">{answerCount}/{questions.length} questions</span>
+                  </div>
+                  <p className="text-sm text-gray-500">
+                    Due to the high risk level, your score has been withheld pending review.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Question Summary with Gemini analysis */}
+            <div className="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-lg text-gray-800">Response Analysis</h3>
+                <Button 
+                  onClick={analyzeSubmission} 
+                  disabled={loadingAI} 
+                  className="flex items-center gap-2"
+                  variant={loadingAI ? "outline" : "default"}
+                >
+                  {loadingAI ? (
+                    <>
+                      <div className="h-4 w-4 border-2 border-t-transparent border-blue-500 rounded-full animate-spin"></div>
+                      <span>Analyzing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <BarChart2 size={16} />
+                      <span>Analyze with Gemini</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+              
+              <div className="divide-y">
+                {questions.map((q) => {
+                  const answered = !!answers[q.id];
+                  const geminiResponse = geminiResults[q.id];
+                  const isMcq = q.type === 'mcq';
+                  
+                  return (
+                    <div key={q.id} className="py-4 first:pt-2 last:pb-2 space-y-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="font-medium text-gray-800 flex-grow">{q.text}</div>
+                        <div className="flex flex-shrink-0 items-center gap-2">
+                          {/* Only display Gemini response badge if question is answered and not MCQ */}
+                          {geminiResponse && answered && !isMcq && (
+                            <Badge 
+                              className={`px-3 py-1 text-sm font-medium ${getBadgeColor(geminiResponse)}`}
+                            >
+                              {geminiResponse}
+                            </Badge>
+                          )}
+                          
+                          {/* Status indicator */}
+                          <Badge 
+                            variant="outline" 
+                            className={`flex items-center gap-1 px-3 py-1 ${answered ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}
+                          >
+                            {answered ? (
+                              <>
+                                <CheckCircle size={14} />
+                                <span>Answered</span>
+                              </>
+                            ) : (
+                              <>
+                                <XCircle size={14} />
+                                <span>Not Answered</span>
+                              </>
+                            )}
+                          </Badge>
+                        </div>
+                      </div>
+                      
+                      {/* Only show answer if provided */}
+                      {answered && (
+                        <div className="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-200 text-sm text-gray-700">
+                          <p className="font-medium mb-1 text-gray-500">Your Answer:</p>
+                          <p className="whitespace-pre-wrap">{answers[q.id]}</p>
+                        </div>
+                      )}
+                    </div>);
+                })}
+              </div>
+            </div>
+          </CardContent>
+
+          <CardFooter className="bg-gray-50 border-t p-5 flex justify-between gap-4">
+            <Button 
+              onClick={handleReturnHome} 
+              className="flex-1 flex items-center justify-center gap-2 py-6"
+              size="lg"
+              variant="outline"
+            >
+              <ArrowLeft size={18} />
+              Return to Home
+            </Button>
+            
+            <Button 
+              onClick={handleDownloadResults} 
+              className="flex-1 flex items-center justify-center gap-2 py-6"
+              size="lg"
+            >
+              <Download size={18} />
+              Download Results
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+
+      {/* Custom styling for the progress bar and print */}
+      <style jsx global>{`
+        .animate-spin {
+          animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+          from {
+            transform: rotate(0deg);
+          }
+          to {
+            transform: rotate(360deg);
+          }
+        }
+        
+        @media print {
+          body * {
+            visibility: visible;
+          }
+          .no-print, .no-print * {
+            display: none !important;
+          }
+          button {
+            display: none !important;
+          }
+        }
+      `}</style>
+      
+      <SonnerToaster position="bottom-right" />
+    </div>
+  );
+}

@@ -1,26 +1,218 @@
 @import "tailwindcss";
 
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Gradient Animation */
+@keyframes gradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient 6s ease infinite;
+}
+
+/* Base theme variables */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-primary: rgb(59, 130, 246); /* blue-500 */
+  --color-primary-hover: rgb(37, 99, 235); /* blue-600 */
+  --color-success: rgb(34, 197, 94); /* green-500 */
+  --color-success-hover: rgb(22, 163, 74); /* green-600 */
+  --color-danger: rgb(239, 68, 68); /* red-500 */
+  --color-danger-hover: rgb(220, 38, 38); /* red-600 */
+  --color-warning: rgb(245, 158, 11); /* amber-500 */
+  --color-warning-hover: rgb(217, 119, 6); /* amber-600 */ --radius: 0.625rem; --background: oklch(1 0 0); --foreground: oklch(0.145 0 0); --card: oklch(1 0 0); --card-foreground: oklch(0.145 0 0); --popover: oklch(1 0 0); --popover-foreground: oklch(0.145 0 0); --primary: oklch(0.205 0 0); --primary-foreground: oklch(0.985 0 0); --secondary: oklch(0.97 0 0); --secondary-foreground: oklch(0.205 0 0); --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.556 0 0); --accent: oklch(0.97 0 0); --accent-foreground: oklch(0.205 0 0); --destructive: oklch(0.577 0.245 27.325); --border: oklch(0.922 0 0); --input: oklch(0.922 0 0); --ring: oklch(0.708 0 0); --chart-1: oklch(0.646 0.222 41.116); --chart-2: oklch(0.6 0.118 184.704); --chart-3: oklch(0.398 0.07 227.392); --chart-4: oklch(0.828 0.189 84.429); --chart-5: oklch(0.769 0.188 70.08); --sidebar: oklch(0.985 0 0); --sidebar-foreground: oklch(0.145 0 0); --sidebar-primary: oklch(0.205 0 0); --sidebar-primary-foreground: oklch(0.985 0 0); --sidebar-accent: oklch(0.97 0 0); --sidebar-accent-foreground: oklch(0.205 0 0); --sidebar-border: oklch(0.922 0 0); --sidebar-ring: oklch(0.708 0 0);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Light theme variables */
+.light-theme {
+  --color-primary: rgb(59, 130, 246); /* blue-500 */
+  --color-primary-hover: rgb(37, 99, 235); /* blue-600 */
+  --bg-primary: rgb(240, 249, 255); /* sky-50 */
+  --bg-secondary: rgb(224, 242, 254); /* sky-100 */
+  --text-primary: rgb(31, 41, 55); /* gray-800 */
+  --text-secondary: rgb(107, 114, 128); /* gray-500 */
+  --border-color: rgba(14, 165, 233, 0.3); /* sky-500 with opacity */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Dark theme variables */
+.dark-theme {
+  --color-primary: rgb(59, 130, 246); /* blue-500 */
+  --color-primary-hover: rgb(37, 99, 235); /* blue-600 */
+  --bg-primary: rgb(13, 11, 30); /* custom dark */
+  --bg-secondary: rgb(30, 26, 59); /* custom dark */
+  --text-primary: rgb(255, 255, 255); /* white */
+  --text-secondary: rgb(209, 213, 219); /* gray-300 */
+  --border-color: rgba(14, 165, 233, 0.2); /* sky-500 with opacity */
+}
+
+/* Apply smooth transitions when theme changes */
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Hide scrollbar for cleaner UI */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.5); /* gray-400 with opacity */
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(107, 114, 128, 0.5); /* gray-500 with opacity */
+}
+
+/* Custom focus styles */
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Ensure theme transition is smooth */
+.theme-transition {
+  transition: all 0.3s ease;
+}
+
+/* Fix for inputs in dark mode */
+.dark-theme input[type="radio"],
+.dark-theme input[type="checkbox"] {
+  background-color: rgb(55, 65, 81); /* gray-700 */
+  border-color: rgb(75, 85, 99); /* gray-600 */
+}
+
+/* Fix for inputs in light mode */
+.light-theme input[type="radio"],
+.light-theme input[type="checkbox"] {
+  background-color: rgb(255, 255, 255); /* white */
+  border-color: rgb(209, 213, 219); /* gray-300 */
+}
+
+/* Progress bar styles */
+progress,
+.progress {
+  background-color: var(--progress-background, rgba(209, 213, 219, 0.2)); /* gray-300 with opacity */
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar,
+.progress::-webkit-progress-bar {
+  background-color: var(--progress-background, rgba(209, 213, 219, 0.2));
+}
+
+progress::-webkit-progress-value,
+.progress::-webkit-progress-value {
+  background-color: var(--progress-color, var(--color-primary));
+  transition: width 0.3s ease;
+}
+
+progress::-moz-progress-bar,
+.progress::-moz-progress-bar {
+  background-color: var(--progress-color, var(--color-primary));
+  transition: width 0.3s ease;
+}
+
+/* Custom animations */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Focus within styles for better accessibility */
+.group:focus-within .group-focus-within\:ring-2 {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+  --tw-ring-color: var(--color-primary);
+  --tw-ring-opacity: 0.5;
+}
+
+/* Light theme specific styles */
+.light-theme .card {
+  background-color: rgba(255, 255, 255, 0.8);
+  border-color: rgba(14, 165, 233, 0.2);
+}
+
+.light-theme .card:hover {
+  box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.1), 0 4px 6px -2px rgba(14, 165, 233, 0.05);
+}
+
+/* Dark theme specific styles */
+.dark-theme .card {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(14, 165, 233, 0.2);
+}
+
+.dark-theme .card:hover {
+  box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.1), 0 4px 6px -2px rgba(14, 165, 233, 0.05);
+}
+
+/* Theme toggle button styles */
+.theme-toggle-btn {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 50;
+  border-radius: 9999px;
+  padding: 0.5rem;
+  transition: all 0.3s ease;
+}
+
+.light-theme .theme-toggle-btn {
+  color: rgb(14, 116, 144);
+  background-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+.light-theme .theme-toggle-btn:hover {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: rgb(8, 145, 178);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.dark-theme .theme-toggle-btn {
+  color: rgb(103, 232, 249);
+  background-color: rgba(13, 11, 30, 0.8);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.dark-theme .theme-toggle-btn:hover {
+  background-color: rgba(30, 26, 59, 0.9);
+  color: rgb(165, 243, 252);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+}
+
+.dark { --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0); --card: oklch(0.205 0 0); --card-foreground: oklch(0.985 0 0); --popover: oklch(0.205 0 0); --popover-foreground: oklch(0.985 0 0); --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0); --secondary: oklch(0.269 0 0); --secondary-foreground: oklch(0.985 0 0); --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.708 0 0); --accent: oklch(0.269 0 0); --accent-foreground: oklch(0.985 0 0); --destructive: oklch(0.704 0.191 22.216); --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.556 0 0); --chart-1: oklch(0.488 0.243 264.376); --chart-2: oklch(0.696 0.17 162.48); --chart-3: oklch(0.769 0.188 70.08); --chart-4: oklch(0.627 0.265 303.9); --chart-5: oklch(0.645 0.246 16.439); --sidebar: oklch(0.205 0 0); --sidebar-foreground: oklch(0.985 0 0); --sidebar-primary: oklch(0.488 0.243 264.376); --sidebar-primary-foreground: oklch(0.985 0 0); --sidebar-accent: oklch(0.269 0 0); --sidebar-accent-foreground: oklch(0.985 0 0); --sidebar-border: oklch(1 0 0 / 10%); --sidebar-ring: oklch(0.556 0 0);
+}
+
+@theme inline { --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px); --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground); --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground); --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring); --color-chart-1: var(--chart-1); --color-chart-2: var(--chart-2); --color-chart-3: var(--chart-3); --color-chart-4: var(--chart-4); --color-chart-5: var(--chart-5); --color-sidebar: var(--sidebar); --color-sidebar-foreground: var(--sidebar-foreground); --color-sidebar-primary: var(--sidebar-primary); --color-sidebar-primary-foreground: var(--sidebar-primary-foreground); --color-sidebar-accent: var(--sidebar-accent); --color-sidebar-accent-foreground: var(--sidebar-accent-foreground); --color-sidebar-border: var(--sidebar-border); --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
 }
