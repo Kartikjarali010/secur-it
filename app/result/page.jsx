@@ -1,12 +1,28 @@
-"use client"
+"use client";
 
 import React, { useState, useEffect, useRef } from "react";
+// 1) Install react-confetti first: npm install react-confetti
+import Confetti from "react-confetti";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Toaster as SonnerToaster } from "sonner";
-import { CheckCircle, XCircle, AlertTriangle, ArrowLeft, BarChart2, Download } from "lucide-react";
+import {
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  ArrowLeft,
+  BarChart2,
+  Download,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   GoogleGenerativeAI,
@@ -23,6 +39,9 @@ export default function ResultPage() {
   const [loadingAI, setLoadingAI] = useState(false);
   const [geminiResults, setGeminiResults] = useState({});
   const resultsRef = useRef(null);
+
+  // --------------------- CONFETTI STATE --------------------- //
+  const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => {
     // Get answers and risk level from sessionStorage
@@ -49,13 +68,16 @@ export default function ResultPage() {
   // Helper function to determine badge color based on analysis result
   const getBadgeColor = (result) => {
     if (!result) return "bg-gray-500";
-    
+
     const lowerResult = result.toLowerCase();
     if (lowerResult.includes("ai") || lowerResult.includes("artificial")) {
       return "bg-red-500 text-white";
     } else if (lowerResult.includes("human")) {
       return "bg-green-500 text-white";
-    } else if (lowerResult.includes("website") || lowerResult.includes("plagiar")) {
+    } else if (
+      lowerResult.includes("website") ||
+      lowerResult.includes("plagiar")
+    ) {
       return "bg-yellow-500 text-black";
     } else {
       return "bg-blue-500 text-white";
@@ -66,49 +88,50 @@ export default function ResultPage() {
   const analyzeSubmission = async () => {
     setLoadingAI(true);
     const MODEL_NAME = "gemini-2.0-flash";
+
     const SYSTEM_INSTRUCTION = `Analyze the input text for AI detection using the following weighted criteria:
 
-1. **Statistical Pattern Analysis (25%):**
+1. Statistical Pattern Analysis (25%):
    - Calculate perplexity (measure of text predictability).
    - Measure burstiness (variation in sentence complexity).
    - Analyze token distribution patterns compared to human baseline corpora.
 
-2. **Linguistic Feature Extraction (25%):**
+2. Linguistic Feature Extraction (25%):
    - Identify repetitive phrase structures.
    - Detect unnaturally consistent vocabulary complexity.
    - Evaluate the use of idioms, colloquialisms, and regional expressions.
    - Assess naturalness of paragraph transitions.
 
-3. **Semantic Coherence Assessment (15%):**
+3. Semantic Coherence Assessment (15%):
    - Evaluate patterns of topic drift.
    - Measure semantic variance across paragraphs.
    - Analyze variation in information density.
 
-4. **Stylometric Analysis (15%):**
+4. Stylometric Analysis (15%):
    - Compare the use of contractions and informal language against human baselines.
    - Assess diversity in punctuation patterns.
    - Evaluate entropy of sentence length distribution.
 
-5. **Web-Based Verification (20%):**
+5. Web-Based Verification (20%):
    - Conduct a web search using key sentences or the main question.
    - Detect direct plagiarism (identify verbatim copied content).
    - Evaluate content originality (determine if the text is modified from online sources).
 
-**Calculate the final probability:**
+Calculate the final probability:
 - Derive a final Human Probability by inverting the weighted AI probability score.
 
-**Evaluation Format (Internal, Do Not Display):**
+Evaluation Format (Internal, Do Not Display):
 - Represent internally as:
   - AI: X%
   - Human: Y%
   - Website: Z%
 
-*Note: X + Y + Z must equal 100%.*
+Note: X + Y + Z must equal 100%.
 
-6. **Answer Accuracy Verification (Clarified):**
+6. Answer Accuracy Verification (Clarified):
    - Verify the correctness of the provided answer based on your internal knowledge.
-   - If at least 50% of critical keywords or concepts required by the question are present and correctly explained, mark the answer as **Correct ✅**.
-   - If less than 50% of required keywords or key concepts are accurately addressed, mark the answer as **Wrong 🥲**.
+   - If at least 50% of critical keywords or concepts required by the question are present and correctly explained, mark the answer as Correct ✅.
+   - If less than 50% of required keywords or key concepts are accurately addressed, mark the answer as Wrong 🥲.
 
 **Return Results:**(Its mandatory u follow this !)
 - Provide only **one final highest probability** from AI, Human, or Website (e.g., "Human: 85%" or "AI: 75%" or "Website: 90%").
@@ -117,7 +140,6 @@ export default function ResultPage() {
 
 *Example Response should be like this (Donot bypass this strictly u follow like this )
   [ one final highest probability | indicate if the answer is correct or wrong with the associated emoji ] 
-  
 `;
 
     const generationConfig = {
@@ -128,7 +150,7 @@ export default function ResultPage() {
       responseMimeType: "text/plain",
     };
 
-    const API_KEY = "AIzaSyB2bajvhgquk29d8MLTGvk3dEErMj5zqMc";
+    const API_KEY = "AIzaSyCf6J8SeFB9apt0_j91S-Oq8evFJ1Th99M";
     const genAI = new GoogleGenerativeAI(API_KEY);
     const model = genAI.getGenerativeModel({
       model: MODEL_NAME,
@@ -138,14 +160,18 @@ export default function ResultPage() {
     const newGeminiResults = {};
 
     // Filter out MCQ questions and only analyze text-based questions
-    const nonMcqQuestions = questions.filter(q => !q.type || q.type !== 'multiple-choice');
+    const nonMcqQuestions = questions.filter(
+      (q) => !q.type || q.type !== "multiple-choice"
+    );
 
     // Iterate through non-MCQ questions and run Gemini analysis
     for (const q of nonMcqQuestions) {
       const prompt = `Please evaluate the following response for AI detection:
 Question: ${q.text}
-Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
-      
+Answer: ${
+        answers[q.id] ? answers[q.id] : "No answer provided"
+      }`;
+
       const chatSession = model.startChat({
         generationConfig,
         history: [
@@ -155,7 +181,7 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
           },
         ],
       });
-      
+
       try {
         const result = await chatSession.sendMessage(prompt);
         newGeminiResults[q.id] = result.response.text();
@@ -173,6 +199,21 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
   const scorePercentage = Math.round((answerCount / questions.length) * 100);
   const isRejected = riskLevel >= 70;
 
+  // --------------------- TRIGGER CONFETTI --------------------- //
+  useEffect(() => {
+    let timer;
+    if (!isRejected && scorePercentage > 50) {
+      setShowConfetti(true);
+      // Stop confetti after ~7 seconds
+      timer = setTimeout(() => {
+        setShowConfetti(false);
+      }, 7000);
+    }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [isRejected, scorePercentage]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -186,11 +227,22 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
 
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-6">
+      {/* Party sprinkles / confetti animation */}
+      {showConfetti && <Confetti />}
+
       <div className="w-full max-w-3xl" ref={resultsRef}>
         <Card className="shadow-lg border-0 overflow-hidden">
-          <CardHeader className={`${isRejected ? "bg-red-50 border-b-red-200" : "bg-green-50 border-b-green-200"} border-b p-6`}>
+          <CardHeader
+            className={`${
+              isRejected
+                ? "bg-red-50 border-b-red-200"
+                : "bg-green-50 border-b-green-200"
+            } border-b p-6`}
+          >
             <div className="flex items-center justify-between mb-2">
-              <CardTitle className="text-2xl font-bold">Assessment Results</CardTitle>
+              <CardTitle className="text-2xl font-bold">
+                Assessment Results
+              </CardTitle>
               {isRejected ? (
                 <div className="bg-red-100 p-2 rounded-full">
                   <AlertTriangle className="text-red-500" size={28} />
@@ -202,8 +254,8 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
               )}
             </div>
             <CardDescription className="text-base">
-              {isRejected 
-                ? "Your submission has been flagged for review" 
+              {isRejected
+                ? "Your submission has been flagged for review"
                 : "Your submission has been successfully processed"}
             </CardDescription>
           </CardHeader>
@@ -216,8 +268,9 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
                 <div>
                   <h3 className="font-bold text-lg mb-2">Submission Rejected</h3>
                   <p className="text-red-700">
-                    Your test submission has been flagged for suspicious activity. The system detected
-                    unusual behavior that may indicate prohibited actions during the assessment.
+                    Your test submission has been flagged for suspicious
+                    activity. The system detected unusual behavior that may
+                    indicate prohibited actions during the assessment.
                   </p>
                 </div>
               </div>
@@ -227,7 +280,8 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
                 <div>
                   <h3 className="font-bold text-lg mb-2">Submission Accepted</h3>
                   <p className="text-green-700">
-                    Your test has been successfully submitted and processed. Below are your results.
+                    Your test has been successfully submitted and processed.
+                    Below are your results.
                   </p>
                 </div>
               </div>
@@ -239,15 +293,23 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
               <div className="bg-white p-5 rounded-xl border shadow-sm">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-gray-700">Risk Level</h3>
-                  <span className={`font-bold text-lg ${isRejected ? "text-red-600" : "text-gray-600"}`}>
+                  <span
+                    className={`font-bold text-lg ${
+                      isRejected ? "text-red-600" : "text-gray-600"
+                    }`}
+                  >
                     {riskLevel}%
                   </span>
                 </div>
                 <div className="mb-2">
-                  <Progress 
-                    value={riskLevel} 
-                    className={`h-2.5 ${isRejected ? "bg-red-100" : "bg-gray-100"}`} 
-                    indicatorClassName={isRejected ? "bg-red-500" : "bg-blue-500"} 
+                  <Progress
+                    value={riskLevel}
+                    className={`h-2.5 ${
+                      isRejected ? "bg-red-100" : "bg-gray-100"
+                    }`}
+                    indicatorClassName={
+                      isRejected ? "bg-red-500" : "bg-blue-500"
+                    }
                   />
                 </div>
                 <p className="text-sm text-gray-500 mt-2">
@@ -261,24 +323,36 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
               {!isRejected ? (
                 <div className="bg-white p-5 rounded-xl border shadow-sm">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-700">Completion Score</h3>
-                    <span className="font-bold text-lg text-blue-600">{scorePercentage}%</span>
+                    <h3 className="font-semibold text-gray-700">
+                      Completion Score
+                    </h3>
+                    <span className="font-bold text-lg text-blue-600">
+                      {scorePercentage}%
+                    </span>
                   </div>
                   <div className="mb-2">
-                    <Progress value={scorePercentage} className="h-2.5 bg-blue-100" indicatorClassName="bg-blue-500" />
+                    <Progress
+                      value={scorePercentage}
+                      className="h-2.5 bg-blue-100"
+                      indicatorClassName="bg-blue-500"
+                    />
                   </div>
                   <p className="text-sm text-gray-500 mt-2">
-                    You answered {answerCount} out of {questions.length} questions.
+                    You answered {answerCount} out of {questions.length}{" "}
+                    questions.
                   </p>
                 </div>
               ) : (
                 <div className="bg-white p-5 rounded-xl border shadow-sm">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="font-semibold text-gray-700">Completion</h3>
-                    <span className="font-medium text-gray-600">{answerCount}/{questions.length} questions</span>
+                    <span className="font-medium text-gray-600">
+                      {answerCount}/{questions.length} questions
+                    </span>
                   </div>
                   <p className="text-sm text-gray-500">
-                    Due to the high risk level, your score has been withheld pending review.
+                    Due to the high risk level, your score has been withheld
+                    pending review.
                   </p>
                 </div>
               )}
@@ -287,10 +361,12 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
             {/* Question Summary with Gemini analysis */}
             <div className="bg-white p-5 rounded-xl border shadow-sm space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-lg text-gray-800">Response Analysis</h3>
-                <Button 
-                  onClick={analyzeSubmission} 
-                  disabled={loadingAI} 
+                <h3 className="font-bold text-lg text-gray-800">
+                  Response Analysis
+                </h3>
+                <Button
+                  onClick={analyzeSubmission}
+                  disabled={loadingAI}
                   className="flex items-center gap-2"
                   variant={loadingAI ? "outline" : "default"}
                 >
@@ -307,31 +383,42 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
                   )}
                 </Button>
               </div>
-              
+
               <div className="divide-y">
                 {questions.map((q) => {
                   const answered = !!answers[q.id];
                   const geminiResponse = geminiResults[q.id];
-                  const isMcq = q.type === 'mcq';
-                  
+                  const isMcq = q.type === "mcq";
+
                   return (
-                    <div key={q.id} className="py-4 first:pt-2 last:pb-2 space-y-3">
+                    <div
+                      key={q.id}
+                      className="py-4 first:pt-2 last:pb-2 space-y-3"
+                    >
                       <div className="flex items-start justify-between gap-4">
-                        <div className="font-medium text-gray-800 flex-grow">{q.text}</div>
-                        <div className="flex flex-shrink-0 items-center gap-2">
+                        <div className="font-medium text-gray-800 flex-grow">
+                          {q.text}
+                        </div>
+                        <div className="flex flex-shrink-0 items-center gap-2 bg-transperent">
                           {/* Only display Gemini response badge if question is answered and not MCQ */}
                           {geminiResponse && answered && !isMcq && (
-                            <Badge 
-                              className={`px-2 py-0.5 text-sm font-medium ${getBadgeColor(geminiResponse)}`}
+                            <Badge
+                              className={`px-2 py-0.5 text-sm font-medium ${getBadgeColor(
+                                geminiResponse
+                              )}`}
                             >
                               {geminiResponse}
                             </Badge>
                           )}
-                          
+
                           {/* Status indicator */}
-                          <Badge 
-                            variant="outline" 
-                            className={`flex items-center gap-1 px-3 py-1 ${answered ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}
+                          <Badge
+                            variant="outline"
+                            className={`flex items-center gap-1 px-3 py-1 ${
+                              answered
+                                ? "bg-green-50 text-green-700 border-green-200"
+                                : "bg-red-50 text-red-700 border-red-200"
+                            }`}
                           >
                             {answered ? (
                               <>
@@ -347,23 +434,26 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
                           </Badge>
                         </div>
                       </div>
-                      
+
                       {/* Only show answer if provided */}
                       {answered && (
                         <div className="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-200 text-sm text-gray-700">
-                          <p className="font-medium mb-1 text-gray-500">Your Answer:</p>
+                          <p className="font-medium mb-1 text-gray-500">
+                            Your Answer:
+                          </p>
                           <p className="whitespace-pre-wrap">{answers[q.id]}</p>
                         </div>
                       )}
-                    </div>);
+                    </div>
+                  );
                 })}
               </div>
             </div>
           </CardContent>
 
           <CardFooter className="bg-gray-50 border-t p-5 flex justify-between gap-4">
-            <Button 
-              onClick={handleReturnHome} 
+            <Button
+              onClick={handleReturnHome}
               className="flex-1 flex items-center justify-center gap-2 py-6"
               size="lg"
               variant="outline"
@@ -371,9 +461,9 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
               <ArrowLeft size={18} />
               Return to Home
             </Button>
-            
-            <Button 
-              onClick={handleDownloadResults} 
+
+            <Button
+              onClick={handleDownloadResults}
               className="flex-1 flex items-center justify-center gap-2 py-6"
               size="lg"
             >
@@ -397,12 +487,13 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
             transform: rotate(360deg);
           }
         }
-        
+
         @media print {
           body * {
             visibility: visible;
           }
-          .no-print, .no-print * {
+          .no-print,
+          .no-print * {
             display: none !important;
           }
           button {
@@ -410,7 +501,7 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
           }
         }
       `}</style>
-      
+
       <SonnerToaster position="bottom-right" />
     </div>
   );
