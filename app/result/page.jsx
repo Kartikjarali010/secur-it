@@ -501,8 +501,6 @@ Answer: ${
           }
         }
       `}</style>
-
-      <SonnerToaster position="bottom-right" />
     </div>
   );
 }

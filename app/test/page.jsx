@@ -425,7 +425,7 @@ export default function TestPage() {
       if (keyPressTimestamps.current.length >= 5) {
         const timeSpan = keyPressTimestamps.current[keyPressTimestamps.current.length - 1] - 
                          keyPressTimestamps.current[keyPressTimestamps.current.length - 5];
-        if (timeSpan < 800) {
+        if (timeSpan < 350) {
           addRiskEvent("Fast Typing", 5);
         }
       }
@@ -449,7 +449,7 @@ export default function TestPage() {
         const DISTANCE_THRESHOLD = 1400; 
     
         if (speed > SPEED_THRESHOLD || distance > DISTANCE_THRESHOLD) {
-          addRiskEvent("Extremely Fast Cursor Movement", 15);
+          addRiskEvent("Extremely Fast Cursor Movement", 10);
         }
       }
     
