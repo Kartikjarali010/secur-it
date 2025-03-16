@@ -49,10 +49,13 @@ export default function TestPage() {
   const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
   const [vmDetected, setVmDetected] = useState(null);
 
+  // For requiring the student code
+  const [studentCode, setStudentCode] = useState("");
+  const [isStudentCodeValid, setIsStudentCodeValid] = useState(false);
+
   // Add this state for the alert dialog
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [showTabSwitchWarning, setShowTabSwitchWarning] = useState(false);
-
   const [exitReason, setExitReason] = useState("");
   const [theme, setTheme] = useState('light');
     
@@ -62,7 +65,6 @@ export default function TestPage() {
   const mouseMovementTimestamps = useRef([]);
   const timerIntervalRef = useRef(null);
   const questionTimerIntervalRef = useRef(null);
-  const consecutiveAnomalyCount = useRef(0);
 
   const toggleTheme = () => {
     // Toggle between 'light' and 'dark'
@@ -93,7 +95,7 @@ export default function TestPage() {
     }
   }, []);
 
-  // For the VM detection toast - add this in the useEffect where VM detection happens
+  // For the VM detection toast
   useEffect(() => {
     isVirtualMachine().then(result => {
       setVmDetected(result);
@@ -169,11 +171,29 @@ export default function TestPage() {
     }
   };
 
-  // For the continuous main timer - modify the startTest function and clean up logic
+  // Validate Student Code
+  const validateStudentCode = () => {
+    // Accept any 6-digit code
+    const regex = /^\d{6}$/;
+    if (regex.test(studentCode)) {
+      setIsStudentCodeValid(true);
+      toast.success("Student code accepted! You may now start the test.");
+    } else {
+      toast.error("Please enter a valid 6-digit student code.");
+    }
+  };
+
+  // Start the test (only if code is valid and window size is valid)
   const startTest = () => {
     if (!windowSizeValid) {
       toast.error("Window Size Error", {
         description: "Please use fullscreen mode before starting the test.",
+      });
+      return;
+    }
+    if (!isStudentCodeValid) {
+      toast.error("Student Code Error", {
+        description: "Please enter a valid 6-digit code before starting.",
       });
       return;
     }
@@ -183,7 +203,7 @@ export default function TestPage() {
       height: window.innerHeight
     });
     
-    // Start main timer (30 minutes) - independent of other actions
+    // Start main timer
     timerIntervalRef.current = setInterval(() => {
       setTimeRemaining(prev => {
         if (prev <= 0) {
@@ -196,7 +216,6 @@ export default function TestPage() {
     }, 1000);
   };
 
-  // --- Working Question Timer ---
   // Reset and start the per-question timer whenever currentQuestionIndex changes
   useEffect(() => {
     if (!testStarted) return;
@@ -206,9 +225,8 @@ export default function TestPage() {
     const currentTimeLimit = questions[currentQuestionIndex].timeLimit;
     setQuestionTimeRemaining(currentTimeLimit);
     questionTimerIntervalRef.current = setInterval(() => {
-      
       setQuestionTimeRemaining(prev => {
-        if (prev <=1) {
+        if (prev <= 1) {
           // Auto-advance or submit on timer expiry
           if (currentQuestionIndex < questions.length - 1) {
             setCurrentQuestionIndex(prevIndex => prevIndex + 1);
@@ -222,7 +240,6 @@ export default function TestPage() {
     }, 1000);
     return () => clearInterval(questionTimerIntervalRef.current);
   }, [currentQuestionIndex, testStarted]);
-  // --- End Question Timer ---
 
   // Navigation handlers
   const handleNextQuestion = () => {
@@ -246,7 +263,6 @@ export default function TestPage() {
   };
 
   // Handle submit
-  // In handleSubmit function, only clear the main timer at the very end:
   const handleSubmit = () => {
     setIsSubmitting(true);
     if (riskLevel >= 70) {
@@ -255,11 +271,11 @@ export default function TestPage() {
       });
     }
     
-    // Only clear the question timer, not the main timer yet
+    // Clear the question timer
     if (questionTimerIntervalRef.current) clearInterval(questionTimerIntervalRef.current);
     
     setTimeout(() => {
-      // Clear the main timer only after everything else is done
+      // Clear the main timer 
       if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
       sessionStorage.setItem("testAnswers", JSON.stringify(answers));
       sessionStorage.setItem("testRiskLevel", riskLevel.toString());
@@ -280,7 +296,7 @@ export default function TestPage() {
     };
     setRiskHistory(prev => [...prev, newEvent]);
     
-    // Update risk level using the previous state to avoid stale closure issues
+    // Update risk level
     setRiskLevel(prevRiskLevel => Math.min(100, prevRiskLevel + baseSeverity / 5));
     
     if (baseSeverity >= 5) {
@@ -327,7 +343,7 @@ export default function TestPage() {
     return () => window.removeEventListener("resize", checkWindowSize);
   }, [testStarted, originalWindowSize, windowSizeValid]);
 
-  // --- Detection and Monitoring Setup ---
+  // Monitoring suspicious activities
   useEffect(() => {
     if (!testStarted) return;
 
@@ -357,16 +373,16 @@ export default function TestPage() {
           const newCount = prev + 1;
           
           if (newCount === 2) {
-            setShowTabSwitchWarning(true); // Show alert on second switch
+            setShowTabSwitchWarning(true);
             setExitReason("You've switched tabs twice. Please avoid doing it again.");
           }
 
           if (newCount >= 3 && !tabSwitchLocked) {
             setTabSwitchLocked(true);
-            toast.error("Tab Switching has limit if 3 !", {
-              description: "You've switched tabs too many times. You need to quit the exam !",
+            toast.error("Tab Switching has limit of 3!", {
+              description: "You've switched tabs too many times. You need to quit the exam!",
               duration: 3000,
-              position:"top-center",
+              position: "top-center",
             });
             setShowExitDialog(true);
             setExitReason("You've switched tabs too many times. Please quit the exam.");
@@ -392,103 +408,57 @@ export default function TestPage() {
 
     // Monitor keyboard typing speed and screenshot attempts
     const handleKeyDown = (e) => {
-      // Ignore backspace key to avoid affecting risk detection.
-      if (e.key === 'Backspace') return;
-    
       const now = Date.now();
-    
-      // Check for screenshot keys as before.
+      keyPressTimestamps.current.push(now);
       if (
-        e.key === 'PrintScreen' ||
+        (e.key === 'PrintScreen') || 
         (e.altKey && e.key === 'PrintScreen') ||
-        (e.metaKey && e.shiftKey && e.key === 's') ||
+        (e.metaKey && e.shiftKey && e.key === 's') || 
         (e.metaKey && e.shiftKey && (e.key === '3' || e.key === '4'))
       ) {
         e.preventDefault();
         addRiskEvent("Screenshot Attempt", 20);
       }
-    
-      // If there is a previous key press, compute the interval.
-      if (keyPressTimestamps.current.length > 0) {
-        const lastTimestamp = keyPressTimestamps.current[keyPressTimestamps.current.length - 1];
-        const newInterval = now - lastTimestamp;
-    
-        // Analyze only if we have at least 5 key events for a stable baseline.
-        if (keyPressTimestamps.current.length >= 5) {
-          let intervals = [];
-          const ts = keyPressTimestamps.current;
-          // Calculate intervals for the last 4 key presses.
-          for (let i = ts.length - 4; i < ts.length; i++) {
-            intervals.push(ts[i] - ts[i - 1]);
-          }
-          const avg = intervals.reduce((sum, val) => sum + val, 0) / intervals.length;
-          const variance = intervals.reduce((sum, val) => sum + Math.pow(val - avg, 2), 0) / intervals.length;
-          const std = Math.sqrt(variance);
-    
-          // Use a dynamic threshold:
-          // If typing is extremely consistent (std very low), use 8% of avg.
-          // Otherwise, use the greater of 15% of avg or 1.3× std.
-          let dynamicThreshold = std < 10 ? avg * 0.08 : Math.max(avg * 0.15, std * 1.3);
-    
-          const deviation = Math.abs(newInterval - avg);
-    
-          // If deviation exceeds the threshold, use a probabilistic check to update the consecutive anomaly count.
-          if (deviation > dynamicThreshold) {
-            if (Math.random() < 0.8) { // Increased chance to count this anomaly.
-              consecutiveAnomalyCount.current = (consecutiveAnomalyCount.current || 0) + 1;
-              // Require two consecutive anomalies before reporting risk.
-              if (consecutiveAnomalyCount.current >= 2) {
-                addRiskEvent("Irregular Typing", 5);
-                consecutiveAnomalyCount.current = 0; // Reset after triggering.
-              }
-            }
-          } else {
-            // Reset counter if the current interval is within acceptable bounds.
-            consecutiveAnomalyCount.current = 0;
-          }
-        }
-      }
-    
-      // Record the current key press timestamp.
-      keyPressTimestamps.current.push(now);
-      if (keyPressTimestamps.current.length > 50) {
+      if (keyPressTimestamps.current.length > 15) {
         keyPressTimestamps.current.shift();
       }
-    
-      // Continue to prevent copy/paste events.
+      if (keyPressTimestamps.current.length >= 5) {
+        const timeSpan = keyPressTimestamps.current[keyPressTimestamps.current.length - 1] - 
+                         keyPressTimestamps.current[keyPressTimestamps.current.length - 5];
+        if (timeSpan < 800) {
+          addRiskEvent("Fast Typing", 5);
+        }
+      }
       preventCopyPaste(e);
     };
 
     const handleMouseMove = (e) => {
       const now = Date.now();
-      const lastMovement = mouseMovementTimestamps.current.at(-1); // Get last recorded movement
+      const lastMovement = mouseMovementTimestamps.current.at(-1); // last recorded movement
     
       if (lastMovement) {
-        const timeDiff = now - lastMovement.time; // Time between movements (ms)
+        const timeDiff = now - lastMovement.time; 
         const distance = Math.sqrt(
           Math.pow(e.clientX - lastMovement.x, 2) + Math.pow(e.clientY - lastMovement.y, 2)
         );
     
-        // Calculate speed (pixels per millisecond)
-        const speed = distance / (timeDiff || 1); // Prevent division by zero
+        // speed (pixels per millisecond)
+        const speed = distance / (timeDiff || 1); 
     
-        // New stricter thresholds (adjust as needed)
-        const SPEED_THRESHOLD = 12; // Pixels/ms (Very fast, likely unnatural)
-        const DISTANCE_THRESHOLD = 1400; // Large sudden jumps
+        const SPEED_THRESHOLD = 12; 
+        const DISTANCE_THRESHOLD = 1400; 
     
         if (speed > SPEED_THRESHOLD || distance > DISTANCE_THRESHOLD) {
           addRiskEvent("Extremely Fast Cursor Movement", 15);
         }
       }
     
-      // Store the latest movement
       mouseMovementTimestamps.current.push({
         time: now,
         x: e.clientX,
         y: e.clientY
       });
     
-      // Keep only the last 40 movements
       if (mouseMovementTimestamps.current.length > 40) {
         mouseMovementTimestamps.current.shift();
       }
@@ -514,16 +484,13 @@ export default function TestPage() {
         setIsFullScreen(false);
         setWindowSizeValid(false);
         addRiskEvent("Exited Fullscreen", 15);
-        // Show dialog instead of immediately submitting
         setExitReason("Exited fullscreen mode");
         setShowExitDialog(true);
       } else {
-        // When entering fullscreen
         setIsFullScreen(true);
         setWindowSizeValid(true);
       }
     });
-    // Check for tab switch lock (using blur event)
     if (tabSwitchLocked) {
       window.addEventListener("blur", (e) => {
         e.preventDefault();
@@ -534,10 +501,7 @@ export default function TestPage() {
     }
 
     return () => {
-      // Only clear timers when actually leaving the page
       if (questionTimerIntervalRef.current) clearInterval(questionTimerIntervalRef.current);
-      // Don't clear the main timer here - it should continue running
-      // Only clear it if the component is unmounting completely
       if (!testStarted && timerIntervalRef.current) clearInterval(timerIntervalRef.current);
       
       document.removeEventListener("keydown", handleKeyDown);
@@ -551,8 +515,6 @@ export default function TestPage() {
       window.removeEventListener("blur", () => {});
     };
   }, [testStarted]);
-
-  // --- End Detection Setup ---
 
   // Render current question
   const currentQuestion = questions[currentQuestionIndex];
@@ -580,7 +542,44 @@ export default function TestPage() {
                 </Button>
               </CardTitle>
             </CardHeader>
+            
             <CardContent className="p-6">
+              {/* Student Code Input Section */}
+              <div className="mb-5">
+                <label 
+                  htmlFor="studentCode" 
+                  className={`block mb-2 font-semibold ${theme === 'light' ? 'text-gray-700' : 'text-gray-200'}`}
+                >
+                  Enter your 6-digit Student Code:
+                </label>
+                <div className="flex gap-2 items-center">
+                  <input
+                    id="studentCode"
+                    type="text"
+                    value={studentCode}
+                    onChange={(e) => setStudentCode(e.target.value)}
+                    placeholder="e.g. 123456"
+                    className={`
+                      block w-full px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 
+                      ${theme === 'light' 
+                        ? 'bg-gray-100 border border-gray-300 text-gray-800' 
+                        : 'bg-gray-700 border border-gray-600 text-white'}
+                    `}
+                  />
+                  <Button
+                    onClick={validateStudentCode}
+                    className={`text-sm ${theme === 'light' ? "bg-blue-500 hover:bg-blue-600" : "bg-blue-600 hover:bg-blue-700"} text-white px-4 py-2`}
+                  >
+                    Verify Code
+                  </Button>
+                </div>
+                {isStudentCodeValid && (
+                  <p className={`mt-2 text-sm font-semibold ${theme === 'light' ? 'text-green-600' : 'text-green-400'}`}>
+                    Student code verified! You can now start the test.
+                  </p>
+                )}
+              </div>
+
               <Alert className={`mb-4 ${theme === 'light' ? 'bg-blue-50 border-blue-100 text-blue-800' : 'bg-blue-900 border-blue-800 text-blue-100'}`}>
                 <Clock className={`mr-2 ${theme === 'light' ? 'text-blue-500' : 'text-blue-400'}`} />
                 <AlertTitle>Time Limit</AlertTitle>
@@ -633,6 +632,7 @@ export default function TestPage() {
                 </AlertDescription>
               </Alert>
             </CardContent>
+
             <CardFooter className={`flex justify-center ${theme === 'light' ? 'bg-white border-t border-gray-200' : 'bg-gray-800 border-t border-gray-600'} p-4`}>
               <Button 
                 onClick={startTest}
@@ -854,12 +854,12 @@ export default function TestPage() {
                   {Object.keys(answers).length} / {questions.length} Answered
                 </span>
                 <Button
-                    onClick={handleSubmit}
-                    className={`${theme === 'light' ? "bg-green-500 hover:bg-green-600" : "bg-green-600 hover:bg-green-700"} text-white flex items-center`}
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? "Submitting..." : "Submit"}
-                  </Button>
+                  onClick={handleSubmit}
+                  className={`${theme === 'light' ? "bg-green-500 hover:bg-green-600" : "bg-green-600 hover:bg-green-700"} text-white flex items-center`}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Submitting..." : "Submit"}
+                </Button>
               </div>
               <Progress 
                 value={(Object.keys(answers).length / questions.length) * 100} 
@@ -883,25 +883,26 @@ export default function TestPage() {
         <span className={`text-xs ${theme === 'light' ? "text-blue-600" : "text-blue-300"}`}>Secure Testing Environment</span>
         <ExternalLink className={`ml-2 ${theme === 'light' ? "text-gray-500" : "text-gray-400"}`} size={12} />
       </div>
+
       <AlertDialog open={showTabSwitchWarning} onOpenChange={setShowTabSwitchWarning}>
-  <AlertDialogContent className={`${theme === 'light' ? "bg-white border border-gray-300 text-gray-800" : "bg-gray-800 border border-gray-600 text-white"}`}>
-    <AlertDialogHeader>
-      <AlertDialogTitle className={theme === 'light' ? "text-yellow-600" : "text-yellow-400"}>Tab Switching Warning</AlertDialogTitle>
-      <AlertDialogDescription className={theme === 'light' ? "text-gray-600" : "text-gray-300"}>
-        You've switched tabs twice. <br /><br />
-        <strong>Do not switch tabs again, or the test will be locked.</strong>
-      </AlertDialogDescription>
-    </AlertDialogHeader>
-    <AlertDialogFooter>
-      <AlertDialogAction 
-        onClick={() => setShowTabSwitchWarning(false)}
-        className={`${theme === 'light' ? "bg-blue-500 hover:bg-blue-600" : "bg-blue-600 hover:bg-blue-700"} text-white`}
-      >
-        Continue
-      </AlertDialogAction>
-    </AlertDialogFooter>
-  </AlertDialogContent>
-</AlertDialog>
+        <AlertDialogContent className={`${theme === 'light' ? "bg-white border border-gray-300 text-gray-800" : "bg-gray-800 border border-gray-600 text-white"}`}>
+          <AlertDialogHeader>
+            <AlertDialogTitle className={theme === 'light' ? "text-yellow-600" : "text-yellow-400"}>Tab Switching Warning</AlertDialogTitle>
+            <AlertDialogDescription className={theme === 'light' ? "text-gray-600" : "text-gray-300"}>
+              You've switched tabs twice. <br /><br />
+              <strong>Do not switch tabs again, or the test will be locked.</strong>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction 
+              onClick={() => setShowTabSwitchWarning(false)}
+              className={`${theme === 'light' ? "bg-blue-500 hover:bg-blue-600" : "bg-blue-600 hover:bg-blue-700"} text-white`}
+            >
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
 
       <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
@@ -923,8 +924,6 @@ export default function TestPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      
-      
       {/* Toast Notifications */}
       <SonnerToaster position="top-center" richColors={true} />
     </div>

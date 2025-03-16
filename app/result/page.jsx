@@ -66,38 +66,59 @@ export default function ResultPage() {
   const analyzeSubmission = async () => {
     setLoadingAI(true);
     const MODEL_NAME = "gemini-2.0-flash";
-    const SYSTEM_INSTRUCTION = `Analyze input text for AI detection using the following weighted parameters: (if u get any one word type of question then mark as 'OWA' and return OWA)
+    const SYSTEM_INSTRUCTION = `Analyze the input text for AI detection using the following weighted criteria:
 
-1. Statistical pattern analysis (25%):
-   - Calculate perplexity (measure of text predictability)
-   - Measure burstiness (variance in sentence complexity)
-   - Analyze token distribution patterns compared to human baseline corpuses
+1. **Statistical Pattern Analysis (25%):**
+   - Calculate perplexity (measure of text predictability).
+   - Measure burstiness (variation in sentence complexity).
+   - Analyze token distribution patterns compared to human baseline corpora.
 
-2. Linguistic feature extraction (25%):
-   - Identify repetitive phrase structures
-   - Detect unnaturally consistent vocabulary complexity
-   - Evaluate use of idioms, colloquialisms, and regional expressions
-   - Analyze paragraph transition naturalness
+2. **Linguistic Feature Extraction (25%):**
+   - Identify repetitive phrase structures.
+   - Detect unnaturally consistent vocabulary complexity.
+   - Evaluate the use of idioms, colloquialisms, and regional expressions.
+   - Assess naturalness of paragraph transitions.
 
-3. Semantic coherence assessment (15%):
-   - Evaluate topic drift patterns
-   - Measure semantic variance across paragraphs
-   - Analyze information density variation
+3. **Semantic Coherence Assessment (15%):**
+   - Evaluate patterns of topic drift.
+   - Measure semantic variance across paragraphs.
+   - Analyze variation in information density.
 
-4. Stylometric analysis (15%):
-   - Compare contractions and informal language usage to human baselines
-   - Assess punctuation pattern diversity
-   - Evaluate sentence length distribution entropy
+4. **Stylometric Analysis (15%):**
+   - Compare the use of contractions and informal language against human baselines.
+   - Assess diversity in punctuation patterns.
+   - Evaluate entropy of sentence length distribution.
 
-5. Search the answer in websites (20%):
-      - Conduct Google search based on the question or key sentences.
-      - Detect direct plagiarism (whether content is copied verbatim).
-      - Determine content originality (check if the text exists online and assess its modifications).
+5. **Web-Based Verification (20%):**
+   - Conduct a web search using key sentences or the main question.
+   - Detect direct plagiarism (identify verbatim copied content).
+   - Evaluate content originality (determine if the text is modified from online sources).
 
-Calculate final human probability as inverse of weighted AI probability score.
-just Evaluate results as: "AI :  X% Human: Y%.  :  Website : Z%" where X + Y + Z = 100%. (Do not display this)
-And return only the highest probability among them! Only one along with percentage !.
-;`;
+**Calculate the final probability:**
+- Derive a final Human Probability by inverting the weighted AI probability score.
+
+**Evaluation Format (Internal, Do Not Display):**
+- Represent internally as:
+  - AI: X%
+  - Human: Y%
+  - Website: Z%
+
+*Note: X + Y + Z must equal 100%.*
+
+6. **Answer Accuracy Verification (Clarified):**
+   - Verify the correctness of the provided answer based on your internal knowledge.
+   - If at least 50% of critical keywords or concepts required by the question are present and correctly explained, mark the answer as **Correct ✅**.
+   - If less than 50% of required keywords or key concepts are accurately addressed, mark the answer as **Wrong 🥲**.
+
+**Return Results:**(Its mandatory u follow this !)
+- Provide only **one final highest probability** from AI, Human, or Website (e.g., "Human: 85%" or "AI: 75%" or "Website: 90%").
+- Clearly indicate if the answer is correct or wrong with the associated emoji.
+
+
+*Example Response should be like this (Donot bypass this strictly u follow like this )
+  [ one final highest probability | indicate if the answer is correct or wrong with the associated emoji ] 
+  
+`;
 
     const generationConfig = {
       temperature: 1,
@@ -117,7 +138,7 @@ And return only the highest probability among them! Only one along with percenta
     const newGeminiResults = {};
 
     // Filter out MCQ questions and only analyze text-based questions
-    const nonMcqQuestions = questions.filter(q => !q.type || q.type !== 'mcq');
+    const nonMcqQuestions = questions.filter(q => !q.type || q.type !== 'multiple-choice');
 
     // Iterate through non-MCQ questions and run Gemini analysis
     for (const q of nonMcqQuestions) {
@@ -281,7 +302,7 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
                   ) : (
                     <>
                       <BarChart2 size={16} />
-                      <span>Analyze with Gemini</span>
+                      <span>Analyze with AI</span>
                     </>
                   )}
                 </Button>
@@ -301,7 +322,7 @@ Answer: ${answers[q.id] ? answers[q.id] : "No answer provided"}`;
                           {/* Only display Gemini response badge if question is answered and not MCQ */}
                           {geminiResponse && answered && !isMcq && (
                             <Badge 
-                              className={`px-3 py-1 text-sm font-medium ${getBadgeColor(geminiResponse)}`}
+                              className={`px-2 py-0.5 text-sm font-medium ${getBadgeColor(geminiResponse)}`}
                             >
                               {geminiResponse}
                             </Badge>
