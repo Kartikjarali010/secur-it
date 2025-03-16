@@ -1,36 +1,109 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# 🚀 Secur-IT: GDPR-Compliant Online Exam Security Platform
 
-## Getting Started
+Secur-IT empowers educators to securely create, administer, and monitor online exams entirely within the browser, prioritizing student privacy and comfort while maintaining academic integrity.
 
-First, run the development server:
+---
 
+## 🌟 Key Features
+
+### 🎯 Real-Time Monitoring
+- **Cursor Movement Tracking:** Detects unnatural navigation patterns.
+- **Tab & Window Control:** Blocks unauthorized tab switching and keyboard shortcuts.
+- **Screen Share Prevention:** Automatically detects and prevents screen sharing and recording.
+
+### 🛡️ Intelligent Behavioral Analysis
+- **Mouse Movement Analysis:** Flags suspicious or irregular cursor patterns.
+- **Inactivity Alerts:** Identifies prolonged inactivity indicating potential external consultation.
+- **Keystroke Dynamics:** Analyzes typing rhythms to detect inconsistencies.
+- **Window Activity Detection:** Flags frequent window or tab switching behaviors.
+
+### 🤖 AI-Powered Integrity Checks
+- **Gemini AI Integration:** Instantly identifies AI-generated content, ensuring authentic submissions.
+- **Advanced Typing Analysis:** Python-based analysis for enhanced cheating detection (in development).
+
+---
+
+## ⚙️ Technology Stack
+
+- **Frontend:** Next.js (Responsive UI with optimized SSR)
+- **Backend:** Node.js (Microservices architecture for real-time security)
+- **Database:** Firebase (Enterprise-grade encryption & security)
+- **AI Engine:** Gemini AI (Advanced human-vs-AI content analysis)
+- **Additional Tools:** Python-based typing pattern recognition (in development)
+
+---
+
+## 🛠️ Getting Started
+
+### ✅ Prerequisites
+- Node.js (v16+)
+- npm or yarn
+- Firebase account
+
+### 🚧 Installation
+
+1. **Clone the repository:**
+```bash
+git clone https://github.com/Darshn-26/secur_it.git
+cd secur_it
+```
+
+2. **Install Dependencies:**
+```bash
+npm install
+# or
+yarn install
+```
+
+3. **Start Development Server:**
 ```bash
 npm run dev
 # or
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Live Demo
 
-## Learn More
+Experience Secur-IT live here: [https://secur-it.vercel.app/](https://secur-it.vercel.app/)
 
-To learn more about Next.js, take a look at the following resources:
+## 🧑‍💻 Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Deploy easily to platforms like Vercel:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Connect your GitHub repo to [Vercel](https://vercel.com/).
+- Configure environment variables directly in Vercel dashboard.
+- Deploy and monitor instantly.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 🔐 GDPR & Privacy Compliance
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Secur-IT operates entirely within-browser, requiring zero installations, no video/audio tracking, and is fully compliant with GDPR standards, prioritizing privacy and secure data handling.
+
+---
+
+## 🤝 Support & Community
+
+We deeply value community feedback and continuous improvement. Share your thoughts and issues in our GitHub discussions or raise issues to enhance the platform collaboratively.
+
+---
+
+## 🏆 Hackathon Submission
+
+Developed as part of the The Great Bengaluru Hackathon, Secur-IT showcases innovation in online examination security, leveraging cutting-edge technology to promote fairness, integrity, and student well-being.
+
+---
+
+## 📜 License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+---
+
+> "Empowering educational integrity, enhancing student trust—securely and comfortably."
+
+✨ **Secur-IT Team** ✨
