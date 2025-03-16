@@ -106,4 +106,4 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 > "Empowering educational integrity, enhancing student trust—securely and comfortably."
 
-✨ **Secur-IT Team** ✨
+✨ **Secur-IT by Team BETA !** ✨
