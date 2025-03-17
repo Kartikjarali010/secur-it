@@ -425,7 +425,7 @@ export default function TestPage() {
       if (keyPressTimestamps.current.length >= 5) {
         const timeSpan = keyPressTimestamps.current[keyPressTimestamps.current.length - 1] - 
                          keyPressTimestamps.current[keyPressTimestamps.current.length - 5];
-        if (timeSpan < 350) {
+        if (timeSpan <=350) {
           addRiskEvent("Fast Typing", 5);
         }
       }
