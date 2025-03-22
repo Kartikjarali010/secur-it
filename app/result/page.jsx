@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-// 1) Install react-confetti first: npm install react-confetti
 import Confetti from "react-confetti";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -22,6 +21,8 @@ import {
   ArrowLeft,
   BarChart2,
   Download,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -39,9 +40,43 @@ export default function ResultPage() {
   const [loadingAI, setLoadingAI] = useState(false);
   const [geminiResults, setGeminiResults] = useState({});
   const resultsRef = useRef(null);
+  const [theme, setTheme] = useState('light');
 
   // --------------------- CONFETTI STATE --------------------- //
   const [showConfetti, setShowConfetti] = useState(false);
+
+  // Function to toggle theme exactly as requested
+  const toggleTheme = () => {
+    // Toggle between 'light' and 'dark'
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+    
+    // Save theme preference to localStorage
+    localStorage.setItem('theme', newTheme);
+    
+    // Apply theme to document body or root element
+    if (newTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  };
+  
+  // Add this useEffect to initialize theme from localStorage on component mount
+  useEffect(() => {
+    // Check if user has a saved theme preference
+    const savedTheme = localStorage.getItem('theme') ||
+                      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    
+    setTheme(savedTheme);
+    
+    // Apply saved theme
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
 
   useEffect(() => {
     // Get answers and risk level from sessionStorage
@@ -67,7 +102,7 @@ export default function ResultPage() {
 
   // Helper function to determine badge color based on analysis result
   const getBadgeColor = (result) => {
-    if (!result) return "bg-gray-500";
+    if (!result) return theme === 'dark' ? "bg-gray-700" : "bg-gray-500";
 
     const lowerResult = result.toLowerCase();
     if (lowerResult.includes("ai") || lowerResult.includes("artificial")) {
@@ -216,44 +251,56 @@ Answer: ${
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className={`min-h-screen flex items-center justify-center ${theme === 'dark' ? "bg-gray-900 text-white" : "bg-gray-50"}`}>
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading your results...</p>
+          <div className={`animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 ${theme === 'dark' ? "border-blue-400" : "border-blue-500"} mx-auto`}></div>
+          <p className={`mt-4 ${theme === 'dark' ? "text-gray-300" : "text-gray-600"}`}>Loading your results...</p>
         </div>
       </div>
     );
   }
 
+  const isDark = theme === 'dark';
+
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-6">
+    <div className={`min-h-screen transition-all duration-300 flex flex-col items-center justify-center p-6 ${isDark ? "bg-gray-900" : "bg-gray-100"}`}>
       {/* Party sprinkles / confetti animation */}
       {showConfetti && <Confetti />}
 
+      {/* Theme Toggle Button */}
+      <Button
+        onClick={toggleTheme}
+        className={`fixed top-4 right-4 rounded-full p-3 ${isDark ? "bg-gray-800 hover:bg-gray-700" : "bg-white hover:bg-gray-100"} shadow-lg z-50`}
+        variant="ghost"
+        size="icon"
+      >
+        {isDark ? <Sun size={20} className="text-yellow-400" /> : <Moon size={20} className="text-gray-800" />}
+      </Button>
+
       <div className="w-full max-w-3xl" ref={resultsRef}>
-        <Card className="shadow-lg border-0 overflow-hidden">
+        <Card className={`shadow-xl border-0 overflow-hidden transition-all ${isDark ? "bg-gray-800 border-gray-700 text-white" : "bg-white"}`}>
           <CardHeader
             className={`${
               isRejected
-                ? "bg-red-50 border-b-red-200"
-                : "bg-green-50 border-b-green-200"
-            } border-b p-6`}
+                ? isDark ? "bg-red-900 border-b-red-800" : "bg-red-50 border-b-red-200"
+                : isDark ? "bg-green-900 border-b-green-800" : "bg-green-50 border-b-green-200"
+            } border-b p-6 transition-all`}
           >
             <div className="flex items-center justify-between mb-2">
-              <CardTitle className="text-2xl font-bold">
+              <CardTitle className={`text-2xl font-bold ${isDark ? "text-white" : ""}`}>
                 Assessment Results
               </CardTitle>
               {isRejected ? (
-                <div className="bg-red-100 p-2 rounded-full">
-                  <AlertTriangle className="text-red-500" size={28} />
+                <div className={`${isDark ? "bg-red-800" : "bg-red-100"} p-2 rounded-full`}>
+                  <AlertTriangle className={`${isDark ? "text-red-200" : "text-red-500"}`} size={28} />
                 </div>
               ) : (
-                <div className="bg-green-100 p-2 rounded-full">
-                  <CheckCircle className="text-green-500" size={28} />
+                <div className={`${isDark ? "bg-green-800" : "bg-green-100"} p-2 rounded-full`}>
+                  <CheckCircle className={`${isDark ? "text-green-200" : "text-green-500"}`} size={28} />
                 </div>
               )}
             </div>
-            <CardDescription className="text-base">
+            <CardDescription className={`text-base ${isDark ? isRejected ? "text-red-300" : "text-green-300" : ""}`}>
               {isRejected
                 ? "Your submission has been flagged for review"
                 : "Your submission has been successfully processed"}
@@ -263,11 +310,11 @@ Answer: ${
           <CardContent className="p-6 space-y-8">
             {/* Status Card */}
             {isRejected ? (
-              <div className="bg-red-50 p-5 rounded-xl border border-red-200 text-red-800 flex items-start">
+              <div className={`${isDark ? "bg-red-900 border-red-800 text-red-200" : "bg-red-50 border-red-200 text-red-800"} p-5 rounded-xl border flex items-start transition-all`}>
                 <XCircle className="mr-4 flex-shrink-0 mt-1" size={24} />
                 <div>
                   <h3 className="font-bold text-lg mb-2">Submission Rejected</h3>
-                  <p className="text-red-700">
+                  <p className={isDark ? "text-red-300" : "text-red-700"}>
                     Your test submission has been flagged for suspicious
                     activity. The system detected unusual behavior that may
                     indicate prohibited actions during the assessment.
@@ -275,11 +322,11 @@ Answer: ${
                 </div>
               </div>
             ) : (
-              <div className="bg-green-50 p-5 rounded-xl border border-green-200 text-green-800 flex items-start">
+              <div className={`${isDark ? "bg-green-900 border-green-800 text-green-200" : "bg-green-50 border-green-200 text-green-800"} p-5 rounded-xl border flex items-start transition-all`}>
                 <CheckCircle className="mr-4 flex-shrink-0 mt-1" size={24} />
                 <div>
                   <h3 className="font-bold text-lg mb-2">Submission Accepted</h3>
-                  <p className="text-green-700">
+                  <p className={isDark ? "text-green-300" : "text-green-700"}>
                     Your test has been successfully submitted and processed.
                     Below are your results.
                   </p>
@@ -290,12 +337,14 @@ Answer: ${
             {/* Metrics Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Risk Level Card */}
-              <div className="bg-white p-5 rounded-xl border shadow-sm">
+              <div className={`${isDark ? "bg-gray-700 border-gray-600" : "bg-white"} p-5 rounded-xl border shadow-sm transition-all`}>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold text-gray-700">Risk Level</h3>
+                  <h3 className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-700"}`}>Risk Level</h3>
                   <span
                     className={`font-bold text-lg ${
-                      isRejected ? "text-red-600" : "text-gray-600"
+                      isRejected 
+                        ? isDark ? "text-red-400" : "text-red-600" 
+                        : isDark ? "text-gray-200" : "text-gray-600"
                     }`}
                   >
                     {riskLevel}%
@@ -305,14 +354,16 @@ Answer: ${
                   <Progress
                     value={riskLevel}
                     className={`h-2.5 ${
-                      isRejected ? "bg-red-100" : "bg-gray-100"
+                      isRejected 
+                        ? isDark ? "bg-red-900" : "bg-red-100" 
+                        : isDark ? "bg-gray-600" : "bg-gray-100"
                     }`}
                     indicatorClassName={
-                      isRejected ? "bg-red-500" : "bg-blue-500"
+                      isRejected ? "bg-red-500" : isDark ? "bg-blue-400" : "bg-blue-500"
                     }
                   />
                 </div>
-                <p className="text-sm text-gray-500 mt-2">
+                <p className={`text-sm mt-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>
                   {isRejected
                     ? "High risk levels may indicate tab switching, copy/paste attempts, or unusual input patterns."
                     : "Low risk levels indicate normal test-taking behavior."}
@@ -321,36 +372,36 @@ Answer: ${
 
               {/* Score Card (if not rejected) */}
               {!isRejected ? (
-                <div className="bg-white p-5 rounded-xl border shadow-sm">
+                <div className={`${isDark ? "bg-gray-700 border-gray-600" : "bg-white"} p-5 rounded-xl border shadow-sm transition-all`}>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-700">
+                    <h3 className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-700"}`}>
                       Completion Score
                     </h3>
-                    <span className="font-bold text-lg text-blue-600">
+                    <span className={`font-bold text-lg ${isDark ? "text-blue-400" : "text-blue-600"}`}>
                       {scorePercentage}%
                     </span>
                   </div>
                   <div className="mb-2">
                     <Progress
                       value={scorePercentage}
-                      className="h-2.5 bg-blue-100"
-                      indicatorClassName="bg-blue-500"
+                      className={`h-2.5 ${isDark ? "bg-blue-900" : "bg-blue-100"}`}
+                      indicatorClassName={isDark ? "bg-blue-400" : "bg-blue-500"}
                     />
                   </div>
-                  <p className="text-sm text-gray-500 mt-2">
+                  <p className={`text-sm mt-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}>
                     You answered {answerCount} out of {questions.length}{" "}
                     questions.
                   </p>
                 </div>
               ) : (
-                <div className="bg-white p-5 rounded-xl border shadow-sm">
+                <div className={`${isDark ? "bg-gray-700 border-gray-600" : "bg-white"} p-5 rounded-xl border shadow-sm transition-all`}>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-700">Completion</h3>
-                    <span className="font-medium text-gray-600">
+                    <h3 className={`font-semibold ${isDark ? "text-gray-200" : "text-gray-700"}`}>Completion</h3>
+                    <span className={`font-medium ${isDark ? "text-gray-300" : "text-gray-600"}`}>
                       {answerCount}/{questions.length} questions
                     </span>
                   </div>
-                  <p className="text-sm text-gray-500">
+                  <p className={`text-sm ${isDark ? "text-gray-400" : "text-gray-500"}`}>
                     Due to the high risk level, your score has been withheld
                     pending review.
                   </p>
@@ -359,20 +410,20 @@ Answer: ${
             </div>
 
             {/* Question Summary with Gemini analysis */}
-            <div className="bg-white p-5 rounded-xl border shadow-sm space-y-4">
+            <div className={`${isDark ? "bg-gray-700 border-gray-600" : "bg-white"} p-5 rounded-xl border shadow-sm space-y-4 transition-all`}>
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-lg text-gray-800">
+                <h3 className={`font-bold text-lg ${isDark ? "text-gray-200" : "text-gray-800"}`}>
                   Response Analysis
                 </h3>
                 <Button
                   onClick={analyzeSubmission}
                   disabled={loadingAI}
-                  className="flex items-center gap-2"
+                  className={`flex items-center gap-2 ${isDark ? "bg-blue-600 hover:bg-blue-700" : ""}`}
                   variant={loadingAI ? "outline" : "default"}
                 >
                   {loadingAI ? (
                     <>
-                      <div className="h-4 w-4 border-2 border-t-transparent border-blue-500 rounded-full animate-spin"></div>
+                      <div className={`h-4 w-4 border-2 border-t-transparent ${isDark ? "border-gray-300" : "border-blue-500"} rounded-full animate-spin`}></div>
                       <span>Analyzing...</span>
                     </>
                   ) : (
@@ -384,11 +435,11 @@ Answer: ${
                 </Button>
               </div>
 
-              <div className="divide-y">
+              <div className={`divide-y ${isDark ? "divide-gray-600" : "divide-gray-200"}`}>
                 {questions.map((q) => {
                   const answered = !!answers[q.id];
                   const geminiResponse = geminiResults[q.id];
-                  const isMcq = q.type === "mcq";
+                  const isMcq = q.type === "multiple-choice";
 
                   return (
                     <div
@@ -396,10 +447,10 @@ Answer: ${
                       className="py-4 first:pt-2 last:pb-2 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-4">
-                        <div className="font-medium text-gray-800 flex-grow">
+                        <div className={`font-medium flex-grow ${isDark ? "text-gray-200" : "text-gray-800"}`}>
                           {q.text}
                         </div>
-                        <div className="flex flex-shrink-0 items-center gap-2 bg-transperent">
+                        <div className="flex flex-shrink-0 items-center gap-2 bg-transparent">
                           {/* Only display Gemini response badge if question is answered and not MCQ */}
                           {geminiResponse && answered && !isMcq && (
                             <Badge
@@ -416,8 +467,8 @@ Answer: ${
                             variant="outline"
                             className={`flex items-center gap-1 px-3 py-1 ${
                               answered
-                                ? "bg-green-50 text-green-700 border-green-200"
-                                : "bg-red-50 text-red-700 border-red-200"
+                                ? isDark ? "bg-green-900 text-green-300 border-green-700" : "bg-green-50 text-green-700 border-green-200"
+                                : isDark ? "bg-red-900 text-red-300 border-red-700" : "bg-red-50 text-red-700 border-red-200"
                             }`}
                           >
                             {answered ? (
@@ -437,8 +488,10 @@ Answer: ${
 
                       {/* Only show answer if provided */}
                       {answered && (
-                        <div className="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-200 text-sm text-gray-700">
-                          <p className="font-medium mb-1 text-gray-500">
+                        <div className={`mt-2 p-3 rounded-lg border text-sm ${
+                          isDark ? "bg-gray-800 border-gray-600 text-gray-300" : "bg-gray-50 border-gray-200 text-gray-700"
+                        }`}>
+                          <p className={`font-medium mb-1 ${isDark ? "text-gray-400" : "text-gray-500"}`}>
                             Your Answer:
                           </p>
                           <p className="whitespace-pre-wrap">{answers[q.id]}</p>
@@ -451,10 +504,14 @@ Answer: ${
             </div>
           </CardContent>
 
-          <CardFooter className="bg-gray-50 border-t p-5 flex justify-between gap-4">
+          <CardFooter className={`border-t p-5 flex justify-between gap-4 ${
+            isDark ? "bg-gray-800 border-gray-700" : "bg-gray-50"
+          }`}>
             <Button
               onClick={handleReturnHome}
-              className="flex-1 flex items-center justify-center gap-2 py-6"
+              className={`flex-1 flex items-center justify-center gap-2 py-6 ${
+                isDark ? "bg-gray-700 text-white hover:bg-gray-600 border-gray-600" : ""
+              }`}
               size="lg"
               variant="outline"
             >
@@ -464,7 +521,9 @@ Answer: ${
 
             <Button
               onClick={handleDownloadResults}
-              className="flex-1 flex items-center justify-center gap-2 py-6"
+              className={`flex-1 flex items-center justify-center gap-2 py-6 ${
+                isDark ? "bg-blue-600 hover:bg-blue-700" : ""
+              }`}
               size="lg"
             >
               <Download size={18} />
@@ -474,7 +533,7 @@ Answer: ${
         </Card>
       </div>
 
-      {/* Custom styling for the progress bar and print */}
+      {/* Custom styling for the progress bar, print, and dark mode */}
       <style jsx global>{`
         .animate-spin {
           animation: spin 1s linear infinite;
@@ -488,6 +547,12 @@ Answer: ${
           }
         }
 
+        /* Dark mode styling */
+        .dark {
+          color-scheme: dark;
+        }
+
+        /* Print styling */
         @media print {
           body * {
             visibility: visible;
