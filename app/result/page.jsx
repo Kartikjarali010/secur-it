@@ -45,22 +45,6 @@ export default function ResultPage() {
   // --------------------- CONFETTI STATE --------------------- //
   const [showConfetti, setShowConfetti] = useState(false);
 
-  // Function to toggle theme exactly as requested
-  const toggleTheme = () => {
-    // Toggle between 'light' and 'dark'
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    
-    // Save theme preference to localStorage
-    localStorage.setItem('theme', newTheme);
-    
-    // Apply theme to document body or root element
-    if (newTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  };
   
   // Add this useEffect to initialize theme from localStorage on component mount
   useEffect(() => {
@@ -268,14 +252,7 @@ Answer: ${
       {showConfetti && <Confetti />}
 
       {/* Theme Toggle Button */}
-      <Button
-        onClick={toggleTheme}
-        className={`fixed top-4 right-4 rounded-full p-3 ${isDark ? "bg-gray-800 hover:bg-gray-700" : "bg-white hover:bg-gray-100"} shadow-lg z-50`}
-        variant="ghost"
-        size="icon"
-      >
-        {isDark ? <Sun size={20} className="text-yellow-400" /> : <Moon size={20} className="text-gray-800" />}
-      </Button>
+      
 
       <div className="w-full max-w-3xl" ref={resultsRef}>
         <Card className={`shadow-xl border-0 overflow-hidden transition-all ${isDark ? "bg-gray-800 border-gray-700 text-white" : "bg-white"}`}>

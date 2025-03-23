@@ -66,18 +66,7 @@ export default function TestPage() {
   const timerIntervalRef = useRef(null);
   const questionTimerIntervalRef = useRef(null);
 
-  const toggleTheme = () => {
-    // Toggle between 'light' and 'dark'
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    
-    // Apply theme to document body or root element
-    if (newTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  };
+  
   
   // Add this useEffect to initialize theme from localStorage on component mount
   useEffect(() => {
@@ -531,15 +520,7 @@ export default function TestPage() {
                   <Shield className={`mr-2 ${theme === 'light' ? 'text-blue-500' : 'text-blue-400'}`} size={20} />
                   Test Rules & Guidelines
                 </div>
-                <Button
-                  onClick={toggleTheme}
-                  variant="outline"
-                  size="sm"
-                  className={`ml-2 border ${theme === 'light' ? 'border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800' : 'border-gray-600 bg-gray-700 hover:bg-gray-600 text-white'}`}
-                >
-                  {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-                  <span className="sr-only">Toggle theme</span>
-                </Button>
+                
               </CardTitle>
             </CardHeader>
             
