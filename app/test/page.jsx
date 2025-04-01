@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { questions } from "./questions";
-
+import { ProctoringVideo } from "../../components/ProctoringVideo";
 
 export default function TestPage() {
   const router = useRouter();
@@ -35,7 +35,7 @@ export default function TestPage() {
   // Test configuration
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
-  const [timeRemaining, setTimeRemaining] = useState(60 * 15); // 30 minutes total test time
+  const [timeRemaining, setTimeRemaining] = useState(60 * 15); // 15 minutes total test time
   const [questionTimeRemaining, setQuestionTimeRemaining] = useState(0); // Individual question timer
   const [riskLevel, setRiskLevel] = useState(0);
   const [riskHistory, setRiskHistory] = useState([]);
@@ -58,6 +58,11 @@ export default function TestPage() {
   const [showTabSwitchWarning, setShowTabSwitchWarning] = useState(false);
   const [exitReason, setExitReason] = useState("");
   const [theme, setTheme] = useState('light');
+  
+  // New states for video proctoring
+  const [videoProctoringEnabled, setVideoProctoringEnabled] = useState(false);
+  const [videoProctoringAvailable, setVideoProctoringAvailable] = useState(false);
+  const [activeStream, setActiveStream] = useState(null);
     
   // Refs for monitoring and timers
   const lastActiveTime = useRef(Date.now());
@@ -66,7 +71,6 @@ export default function TestPage() {
   const timerIntervalRef = useRef(null);
   const questionTimerIntervalRef = useRef(null);
 
-  
   
   // Add this useEffect to initialize theme from localStorage on component mount
   useEffect(() => {
@@ -83,6 +87,70 @@ export default function TestPage() {
       document.documentElement.classList.remove('dark');
     }
   }, []);
+
+
+
+useEffect(() => {
+  async function stopAllTracks() {
+    if (activeStream) {
+      activeStream.getTracks().forEach(track => {
+        track.stop();
+        track.enabled = false;
+      });
+      setActiveStream(null);
+    }
+  }
+
+  async function checkVideoProctoring() {
+    // First, stop any existing streams
+    await stopAllTracks();
+
+    if (!videoProctoringEnabled) {
+      setVideoProctoringAvailable(false);
+      return;
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const hasVideo = devices.some(device => device.kind === 'videoinput');
+        setVideoProctoringAvailable(hasVideo);
+
+        if (hasVideo && videoProctoringEnabled) {
+          const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+              width: { ideal: 640 },
+              height: { ideal: 480 }
+            } 
+          });
+          setActiveStream(stream);
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setVideoProctoringAvailable(false);
+      }
+    }
+  }
+
+  checkVideoProctoring();
+
+  // Cleanup function
+  return () => {
+    stopAllTracks();
+  };
+}, [videoProctoringEnabled]);
+
+useEffect(() => {
+  return () => {
+    // Cleanup when component unmounts
+    if (activeStream) {
+      activeStream.getTracks().forEach(track => {
+        track.stop();
+        track.enabled = false;
+      });
+    }
+  };
+}, []);
 
   // For the VM detection toast
   useEffect(() => {
@@ -159,6 +227,21 @@ export default function TestPage() {
       });
     }
   };
+  const handleVideoProctoringToggle = async () => {
+    if (videoProctoringEnabled) {
+      // If turning off, make sure to stop the camera
+      if (activeStream) {
+        activeStream.getTracks().forEach(track => {
+          track.stop();
+          track.enabled = false;
+        });
+        setActiveStream(null);
+      }
+    }
+    setVideoProctoringEnabled(!videoProctoringEnabled);
+  };
+  
+ 
 
   // Validate Student Code
   const validateStudentCode = () => {
@@ -172,7 +255,7 @@ export default function TestPage() {
     }
   };
 
-  // Start the test (only if code is valid and window size is valid)
+  // Start the test (only if code is valid, window size is valid, and video proctoring is available if enabled)
   const startTest = () => {
     if (!windowSizeValid) {
       toast.error("Window Size Error", {
@@ -183,6 +266,13 @@ export default function TestPage() {
     if (!isStudentCodeValid) {
       toast.error("Student Code Error", {
         description: "Please enter a valid 6-digit code before starting.",
+      });
+      return;
+    }
+    // If video proctoring is enabled, ensure a video input is available.
+    if (videoProctoringEnabled && !videoProctoringAvailable) {
+      toast.error("Video Proctoring Unavailable", {
+        description: "A camera was not detected. Please connect a camera or disable video proctoring.",
       });
       return;
     }
@@ -208,6 +298,7 @@ export default function TestPage() {
   // Reset and start the per-question timer whenever currentQuestionIndex changes
   useEffect(() => {
     if (!testStarted) return;
+
     // Clear any existing question timer
     if (questionTimerIntervalRef.current) clearInterval(questionTimerIntervalRef.current);
     // Set new time based on current question's time limit
@@ -561,6 +652,27 @@ export default function TestPage() {
                 )}
               </div>
 
+              {/* Video Proctoring Toggle */}
+              <div className="mb-5">
+                <label className={`block mb-2 font-semibold ${theme === 'light' ? 'text-gray-700' : 'text-gray-200'}`}>
+                  Video Proctoring:
+                </label>
+                <div className="flex gap-2 items-center">
+                
+                <Button
+                  onClick={handleVideoProctoringToggle}
+                  className={`text-sm ${theme === 'light' ? "bg-blue-500 hover:bg-blue-600" : "bg-blue-600 hover:bg-blue-700"} text-white px-4 py-2`}
+                >
+                  {videoProctoringEnabled ? "Disable Video Proctoring" : "Enable Video Proctoring"}
+                </Button>
+                  {videoProctoringEnabled && !videoProctoringAvailable && (
+                    <span className="text-red-600 text-sm">
+                      Video proctoring is not available on this device.
+                    </span>
+                  )}
+                </div>
+              </div>
+
               <Alert className={`mb-4 ${theme === 'light' ? 'bg-blue-50 border-blue-100 text-blue-800' : 'bg-blue-900 border-blue-800 text-blue-100'}`}>
                 <Clock className={`mr-2 ${theme === 'light' ? 'text-blue-500' : 'text-blue-400'}`} />
                 <AlertTitle>Time Limit</AlertTitle>
@@ -604,7 +716,7 @@ export default function TestPage() {
                       <p className={`text-sm mb-2 ${theme === 'light' ? 'text-amber-700' : 'text-yellow-300'}`}>Your window is currently not in full-screen mode.</p>
                       <Button
                         onClick={requestFullScreen}
-                        className={`${theme === 'light' ? 'bg-blue-500 hover:bg-blue-600' : 'bg-blue-600 hover:bg-blue-700'} text-white text-sm px-3 py-1 flex items-center`}
+                        className={`flex items-center ${theme === 'light' ? 'bg-blue-500 hover:bg-blue-600' : 'bg-blue-600 hover:bg-blue-700'} text-white text-sm px-3 py-1`}
                       >
                         <Maximize2 size={14} className="mr-1" /> Enter Fullscreen Mode
                       </Button>
@@ -615,12 +727,21 @@ export default function TestPage() {
             </CardContent>
 
             <CardFooter className={`flex justify-center ${theme === 'light' ? 'bg-white border-t border-gray-200' : 'bg-gray-800 border-t border-gray-600'} p-4`}>
-              <Button 
+            <Button 
                 onClick={startTest}
-                className={`${theme === 'light' ? 'bg-green-500 hover:bg-green-600' : 'bg-green-600 hover:bg-green-700'} text-white px-8 py-6 text-lg transform transition-transform hover:scale-105`}
-                disabled={!windowSizeValid || vmDetected}
+                className={`text-white px-8 py-6 text-lg transform transition-transform hover:scale-105 ${theme === 'light' ? 'bg-green-500 hover:bg-green-600' : 'bg-green-600 hover:bg-green-700'}`}
+                disabled={
+                  !windowSizeValid || 
+                  vmDetected || 
+                  !videoProctoringEnabled || // Add this condition
+                  (videoProctoringEnabled && !videoProctoringAvailable)
+                }
               >
-                {(windowSizeValid && vmDetected === false) ? "Start Test" : "Test Unavailable"}
+                {(windowSizeValid && vmDetected === false && videoProctoringEnabled && videoProctoringAvailable)
+                  ? "Start Test" 
+                  : !videoProctoringEnabled
+                    ? "Enable Video Proctoring to Start Test"
+                    : "Enable full screen to Start Test"}
               </Button>
             </CardFooter>
           </Card>
@@ -717,6 +838,15 @@ export default function TestPage() {
                 </AlertDescription>
               </Alert>
             )}
+            {!videoProctoringEnabled && (
+            <Alert className={`mt-4 ${theme === 'light' ? 'bg-red-50 border-red-100 text-red-800' : 'bg-red-900 border-red-800 text-red-100'}`}>
+              <AlertCircle className={`h-4 w-4 ${theme === 'light' ? 'text-red-500' : 'text-red-400'}`} />
+              <AlertTitle>Video Proctoring Required</AlertTitle>
+              <AlertDescription>
+                You must enable video proctoring to take this test. Please enable it using the toggle above.
+              </AlertDescription>
+            </Alert>
+          )}
 
             {/* Header with Timers */}
             <div className={`flex justify-between items-center mb-4 ${theme === 'light' ? "bg-white bg-opacity-90" : "bg-gray-700 bg-opacity-70"} backdrop-filter backdrop-blur-sm rounded-lg p-4 shadow-md border ${theme === 'light' ? "border-gray-300" : "border-gray-600"}`}>
@@ -885,7 +1015,6 @@ export default function TestPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-
       <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
         <AlertDialogContent className={`${theme === 'light' ? "bg-white border border-gray-300 text-gray-800" : "bg-gray-800 border border-gray-600 text-white"}`}>
           <AlertDialogHeader>
@@ -907,6 +1036,10 @@ export default function TestPage() {
 
       {/* Toast Notifications */}
       <SonnerToaster position="top-center" richColors={true} />
+      
+      {/* Only render video proctoring if enabled */}
+
+    {videoProctoringEnabled && <ProctoringVideo stream={activeStream} />}
     </div>
   );
 }

@@ -393,23 +393,27 @@ Answer: ${
                   Response Analysis
                 </h3>
                 <Button
-                  onClick={analyzeSubmission}
-                  disabled={loadingAI}
-                  className={`flex items-center gap-2 ${isDark ? "bg-blue-600 hover:bg-blue-700" : ""}`}
-                  variant={loadingAI ? "outline" : "default"}
-                >
-                  {loadingAI ? (
-                    <>
-                      <div className={`h-4 w-4 border-2 border-t-transparent ${isDark ? "border-gray-300" : "border-blue-500"} rounded-full animate-spin`}></div>
-                      <span>Analyzing...</span>
-                    </>
-                  ) : (
-                    <>
-                      <BarChart2 size={16} />
-                      <span>Analyze with AI</span>
-                    </>
-                  )}
-                </Button>
+                    onClick={analyzeSubmission}
+                    disabled={loadingAI}
+                    className={`analyze-button flex items-center gap-2 text-white shadow-lg ${
+                      loadingAI ? (isDark ? "bg-gray-600" : "bg-gray-400") : ""
+                    }`}
+                    variant={loadingAI ? "outline" : "default"}
+                  >
+                    {loadingAI ? (
+                      <>
+                        <div className={`h-4 w-4 border-2 border-t-transparent ${
+                          isDark ? "border-gray-300" : "border-blue-500"
+                        } rounded-full animate-spin`}></div>
+                        <span>Analyzing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <BarChart2 size={16} />
+                        <span>Analyze with AI</span>
+                      </>
+                    )}
+                  </Button>
               </div>
 
               <div className={`divide-y ${isDark ? "divide-gray-600" : "divide-gray-200"}`}>
@@ -542,6 +546,103 @@ Answer: ${
             display: none !important;
           }
         }
+        
+        @keyframes pulse {
+          0% {
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+          }
+          70% {
+            box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+          }
+          100% {
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+          }
+        }
+
+        @keyframes bounce {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-3px);
+          }
+        }
+
+        .analyze-button {
+          animation: pulse 2s infinite, bounce 1s infinite;
+          transition: all 0.3s ease;
+        }
+
+        .analyze-button:hover {
+          transform: scale(1.05);
+          animation: none;
+        }
+
+        .dark .analyze-button {
+          box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.4);
+        }
+
+        @keyframes colorChange {
+    0% {
+      background-color: rgb(37, 99, 235); /* blue-600 */
+    }
+    33% {
+      background-color: rgb(147, 51, 234); /* purple-600 */
+    }
+    66% {
+      background-color: rgb(219, 39, 119); /* pink-600 */
+    }
+    100% {
+      background-color: rgb(37, 99, 235); /* blue-600 */
+    }
+  }
+
+  @keyframes darkColorChange {
+    0% {
+      background-color: rgb(59, 130, 246); /* blue-500 */
+    }
+    33% {
+      background-color: rgb(168, 85, 247); /* purple-500 */
+    }
+    66% {
+      background-color: rgb(236, 72, 153); /* pink-500 */
+    }
+    100% {
+      background-color: rgb(59, 130, 246); /* blue-500 */
+    }
+  }
+
+  .analyze-button {
+    animation: 
+      pulse 2s infinite,
+      bounce 1s infinite,
+      colorChange 6s infinite;
+    transition: all 0.3s ease;
+  }
+
+  .dark .analyze-button {
+    animation: 
+      pulse 2s infinite,
+      bounce 1s infinite,
+      darkColorChange 6s infinite;
+  }
+
+  .analyze-button:hover {
+    transform: scale(1.05);
+    filter: brightness(110%);
+    animation: none;
+    background-color: rgb(37, 99, 235); /* Revert to default blue on hover */
+  }
+
+  .dark .analyze-button:hover {
+    background-color: rgb(59, 130, 246); /* Revert to default blue on hover in dark mode */
+  }
+
+  .analyze-button:disabled {
+    animation: none;
+    transform: none;
+    filter: none;
+  }
       `}</style>
     </div>
   );
