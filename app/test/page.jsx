@@ -158,7 +158,7 @@ useEffect(() => {
       setVmDetected(result);
       if (result) {
         toast.error("Virtual machine Detected !", {
-          description: "Test cannot be taken on a Mobile phone ! Recommended to use Laptop/pc",
+          description: "Test cannot be taken on a Mobile phone ! Recommended to use Laptop / Desktop PC",
         });
       } else {
         toast.success("Environment Check Passed !", {
@@ -693,6 +693,7 @@ useEffect(() => {
                     <li>Unnatural typing patterns</li>
                     <li>Window resizing or minimizing (will automatically submit your test)</li>
                     <li>Right-clicking</li>
+                    <li>Active video Proctoring .Supspecious gestures are captured for further proofs !</li>
                   </ul>
                 </AlertDescription>
               </Alert>
