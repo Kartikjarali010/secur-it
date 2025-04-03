@@ -157,11 +157,11 @@ useEffect(() => {
     isVirtualMachine().then(result => {
       setVmDetected(result);
       if (result) {
-        toast.error("Virtual Machine Detected", {
-          description: "Test cannot be taken on a virtual machine environment.",
+        toast.error("Environment Check Failed !", {
+          description: "Test cannot be taken on a Mobile phone ! Recommended to use Laptop/pc",
         });
       } else {
-        toast.success("Environment Check Passed", {
+        toast.success("Environment Check Passed !", {
           description: "No virtual machine detected. You may proceed with the test.",
         });
       }
